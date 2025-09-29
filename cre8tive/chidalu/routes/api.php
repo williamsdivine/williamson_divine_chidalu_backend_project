@@ -1,0 +1,64 @@
+<?php
+// Set response headers
+// endpoints: signup, login, verify-otp, update-profile
+header("Content-Type: application/json");
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: POST");
+header("Access-Control-Allow-Headers: Content-Type");
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../controllers/UserController.php';
+
+$method = $_SERVER['REQUEST_METHOD'];
+$endpoint = $_GET['endpoint'] ?? '';
+
+$userController = new UserController($conn);
+
+
+
+if ($method === 'POST') {
+    $data = json_decode(file_get_contents("php://input"), true);
+
+    switch ($endpoint) {
+        case 'signup':
+            if (!isset($data['fullname']) || !isset($data['email'])) {
+                http_response_code(400);
+                echo json_encode(["error" => "Fullname and email are required"]);
+                exit;
+            }
+            $userController->signup($data);
+            break;
+        case 'login':
+            if (!isset($data['email'])) {
+                http_response_code(400);
+                echo json_encode(["error" => "Email is required"]);
+                exit;
+            }
+            $userController->login($data);
+            break;
+        case 'verify-otp':
+            if (!isset($data['email']) || !isset($data['otp'])) {
+                http_response_code(400);
+                echo json_encode(["error" => "Email and OTP are required"]);
+                exit;
+            }
+            $userController->verifyOtp($data);
+            break;
+        case 'update-profile':
+            if (!isset($data['email']) || !isset($data['fullname']) || !isset($data['description'])) {
+                http_response_code(400);
+                echo json_encode(["error" => "Email, fullname, and description are required"]);
+                exit;
+            }
+            $userController->updateProfile($data);
+            break;
+        default:
+            http_response_code(404);
+            echo json_encode(["error" => "Invalid endpoint"]);
+            break;
+    }
+} else {
+    http_response_code(405);
+    echo json_encode(["error" => "Method not allowed"]);
+}
+?>
